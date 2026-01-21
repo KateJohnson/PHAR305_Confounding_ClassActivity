@@ -1,0 +1,188 @@
+---
+title: "In‑Class Activity: Confounding in Linear Regression"
+author: "Kate Johnson"
+format:
+  html:
+    theme: flatly           # a clean theme; try 'flatly', 'cosmo', or 'litera'
+    toc: false
+    code-fold: show         # show/hide code like Jupyter
+    code-tools: true        # run/copy buttons in the UI
+    code-copy: true         # copy-to-clipboard for code
+    code-line-numbers: true # optional, feels like cells
+    highlight-style: atom-one-light  # notebook-like syntax highlighting
+    df-print: paged         # paged tables like notebook outputs
+    smooth-scroll: true
+    page-layout: article
+    css: notebook.css       # optional: custom CSS below to add ‘cell’ feel
+execute:
+  echo: true                # show code by default (like a notebook)
+  warning: false
+  message: false
+  error: false
+editor: visual
+---
+
+## Clinical Question
+
+**Is higher physical activity associated with lower systolic blood pressure (SBP)?**
+
+-   **Exposure:** Physical activity (hours/week)
+
+-   **Outcome:** Systolic blood pressure (mmHg)
+
+-   **Potential confounders:** Age, BMI, Smoking
+
+------------------------------------------------------------------------
+
+## Step 1 --- Create the Dataset
+
+```{r}
+# Set seed for reproducibility
+set.seed(123)
+
+# Sample size
+n <- 300
+
+# Confounders
+age <- rnorm(n, mean = 55, sd = 10)
+bmi <- rnorm(n, mean = 27, sd = 4)
+smoker <- rbinom(n, 1, prob = 0.25)
+
+# Exposure: physical activity (hours/week)
+physical_activity <-
+  5 +
+  (-0.05) * age +
+  (-0.12) * bmi +
+  (-1.0) * smoker +
+  rnorm(n, 0, 1.5)
+
+# Outcome: systolic blood pressure (mmHg)
+sbp <-
+  140 +
+  (-1.8) * physical_activity +
+  (0.55) * age +
+  (1.2) * bmi +
+  (4.0) * smoker +
+  rnorm(n, 0, 8)
+
+# Assemble dataset
+epi_data <- data.frame(
+  sbp, physical_activity, age, bmi, smoker
+)
+
+# Quick peek
+head(epi_data)
+```
+
+## Step 2 --- Crude Model (No Confounders)
+
+```{r}
+# Model 1: Crude association
+m1 <- lm(sbp ~ physical_activity, data = epi_data)
+summary(m1)
+```
+
+**Questions (brief answers in a Markdown cell in your notebook):**
+
+1.  What does the physical_activity coefficient represent in this model?
+
+    It\'s the expected difference in mean SBP (mmHg) for a 1‑hour/week increase in physical activity, without adjusting for any other variables (the crude association).
+
+2.  Interpret it in one sentence (unit change in SBP per 1 hour/week of activity).
+
+    Each additional hour of physical activity per week is associated with approximately **3.35 mmHg lower SBP** on average. The p-value for the null hypothesis that the coefficient for physical activity = 0 is is \<0.01, meaning we reject the null hypothesis.
+
+3.  Why is this estimate likely confounded?
+
+    Because Age, BMI, and Smoking are plausibly related to **both** physical activity (exposure) and SBP (outcome). As common causes, they mix non‑causal association into the unadjusted estimate.
+
+## Step 3 --- Adjust for Age
+
+```{r}
+# Model 2: Adjust for age
+m2 <- lm(sbp ~ physical_activity + age, data = epi_data)
+summary(m2)
+```
+
+**Questions:**
+
+1.  How did the physical_activity coefficient change vs. Model 1?
+
+    Each additional hour of physical activity per week is associated with approximately **2.66 mmHg lower SBP** on average.It is closer to 0 than the unadjusted estimate, indicating a weaker effect.
+
+2.  Why might age be a confounder here (provide a conceptual interpretation rather than interpreting the coefficient change)?
+
+    Age is a common cause: older individuals tend to have higher SBP and often lower physical activity. Because Age affects both exposure and outcome, it confounds the unadjusted association.
+
+## Step 4 --- Adjust for Age and BMI
+
+```{r}
+# Model 3: Adjust for age and BMI
+m3 <- lm(sbp ~ physical_activity + age + bmi, data = epi_data)
+summary(m3)
+```
+
+**Questions:**
+
+1.  Compare the physical_activity coefficient in Model 3 vs. Model 2.
+
+    It results in a weaker association between physical activity and SBP. Each additional hour of physical activity per week is associated with approximately **1.84 mmHg lower SBP** on average.
+
+2.  Did the adjustment strengthen, weaken, or leave the estimate similar?
+
+    The coefficient suggests a weaker effect of physical activity than in model 2.
+
+## Step 5 --- Adjust for Age, BMI, and Smoking
+
+```{r}
+# Model 4: Adjust for age, BMI, and smoking
+m4 <- lm(sbp ~ physical_activity + age + bmi + smoker, data = epi_data)
+summary(m4)
+```
+
+**Questions:**
+
+1.  Compare the physical activity coefficient across Models 1--4.
+
+    -   Model 1 (unadjusted): Each additional hour of physical activity results in **3.35 mmHg lower SBP**
+
+    -   Model 2 (+Age): Each additional hour of physical activity results in **2.66 mmHg lower SBP**
+
+    -   Model 3 (+BMI): Each additional hour of physical activity results in **1.84 mmHg lower SBP**
+
+    -   Model 4 (+Smoking): Each additional hour of physical activity results in **1.62 mmHg lower SBP**
+
+2.  Which model best represents the causal effect of PA on SBP, and why?
+
+    Model 4 (adjusted for Age, BMI, and Smoking), because it accounts for the major common causes of exposure and outcome, closing the primary confounding paths.
+
+3.  Did adjustment always move the estimate in the same direction? What does that tell us?
+
+    In this case, the estimate decreased with the addition of confounders. However, the estimate will not always move in the same direction. To see for yourself try different seeds when simulating the data (e.g. `set.seed(098)`. We choose what to adjust for based on causal reasoning about common causes (the causal picture), not on whether a coefficient changes.
+
+## The Causal DAG
+
+**What is a DAG?**\
+*A DAG (Directed Acyclic Graph) is just a simple causal picture: arrows show which variables cause which.*
+
+In our causal picture:
+
+-   **Causal effect of interest:**\
+    Physical Activity → SBP
+
+-   **Confounding paths (common causes):**\
+    Age → Physical Activity and Age → SBP\
+    BMI → Physical Activity and BMI → SBP\
+    Smoking → Physical Activity and Smoking → SBP
+
+**How the regression models relate to this picture**
+
+-   **Model 1 (crude):** no conditioning → **all confounding paths open**
+
+-   **Model 2 (add Age):** conditioning on **Age** → closes the **Age** path
+
+-   **Model 3 (add Age, BMI):** conditioning on **Age, BMI** → closes the **Age** and **BMI** confounding paths
+
+-   **Model 4 (add Age, BMI, Smoking):** conditioning on **all three** → closes all shown confounding paths
+
+> **Take‑home:** A variable is a **confounder** if it is a **common cause** of the exposure and the outcome. We can use regression modeling to account for confounders by closing the confounding pathway. If all confounding paths are closed, the association will be unbiased and therefore causal.

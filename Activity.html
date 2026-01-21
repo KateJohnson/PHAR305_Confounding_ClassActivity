@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.3.361">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Kate Johnson">
+
+<title>In‑Class Activity: Confounding in Linear Regression</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="Activity_files/libs/clipboard/clipboard.min.js"></script>
+<script src="Activity_files/libs/quarto-html/quarto.js"></script>
+<script src="Activity_files/libs/quarto-html/popper.min.js"></script>
+<script src="Activity_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="Activity_files/libs/quarto-html/anchor.min.js"></script>
+<link href="Activity_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="Activity_files/libs/quarto-html/quarto-syntax-highlighting.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="Activity_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="Activity_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="Activity_files/libs/bootstrap/bootstrap.min.css" rel="stylesheet" id="quarto-bootstrap" data-mode="light">
+<style>html{ scroll-behavior: smooth; }</style>
+
+<link href="Activity_files/libs/pagedtable-1.1/css/pagedtable.css" rel="stylesheet">
+<script src="Activity_files/libs/pagedtable-1.1/js/pagedtable.js"></script>
+
+
+<link rel="stylesheet" href="notebook.css">
+</head>
+
+<body class="fullcontent">
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<div class="quarto-title-block"><div><h1 class="title">In‑Class Activity: Confounding in Linear Regression</h1><button type="button" class="btn code-tools-button dropdown-toggle" id="quarto-code-tools-menu" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi"></i> Code</button><ul class="dropdown-menu dropdown-menu-end" aria-labelelledby="quarto-code-tools-menu"><li><a id="quarto-show-all-code" class="dropdown-item" href="javascript:void(0)" role="button">Show All Code</a></li><li><a id="quarto-hide-all-code" class="dropdown-item" href="javascript:void(0)" role="button">Hide All Code</a></li><li><hr class="dropdown-divider"></li><li><a id="quarto-view-source" class="dropdown-item" href="javascript:void(0)" role="button">View Source</a></li></ul></div></div>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-contents">
+             <p>Kate Johnson </p>
+          </div>
+  </div>
+    
+  
+    
+  </div>
+  
+
+</header>
+
+<section id="clinical-question" class="level2">
+<h2 class="anchored" data-anchor-id="clinical-question">Clinical Question</h2>
+<p><strong>Is higher physical activity associated with lower systolic blood pressure (SBP)?</strong></p>
+<ul>
+<li><p><strong>Exposure:</strong> Physical activity (hours/week)</p></li>
+<li><p><strong>Outcome:</strong> Systolic blood pressure (mmHg)</p></li>
+<li><p><strong>Potential confounders:</strong> Age, BMI, Smoking</p></li>
+</ul>
+<hr>
+</section>
+<section id="step-1-create-the-dataset" class="level2">
+<h2 class="anchored" data-anchor-id="step-1-create-the-dataset">Step 1 — Create the Dataset</h2>
+<div class="cell">
+<details open="">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1"></a><span class="co"># Set seed for reproducibility</span></span>
+<span id="cb1-2"><a href="#cb1-2"></a><span class="fu">set.seed</span>(<span class="dv">123</span>)</span>
+<span id="cb1-3"><a href="#cb1-3"></a></span>
+<span id="cb1-4"><a href="#cb1-4"></a><span class="co"># Sample size</span></span>
+<span id="cb1-5"><a href="#cb1-5"></a>n <span class="ot">&lt;-</span> <span class="dv">300</span></span>
+<span id="cb1-6"><a href="#cb1-6"></a></span>
+<span id="cb1-7"><a href="#cb1-7"></a><span class="co"># Confounders</span></span>
+<span id="cb1-8"><a href="#cb1-8"></a>age <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(n, <span class="at">mean =</span> <span class="dv">55</span>, <span class="at">sd =</span> <span class="dv">10</span>)</span>
+<span id="cb1-9"><a href="#cb1-9"></a>bmi <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(n, <span class="at">mean =</span> <span class="dv">27</span>, <span class="at">sd =</span> <span class="dv">4</span>)</span>
+<span id="cb1-10"><a href="#cb1-10"></a>smoker <span class="ot">&lt;-</span> <span class="fu">rbinom</span>(n, <span class="dv">1</span>, <span class="at">prob =</span> <span class="fl">0.25</span>)</span>
+<span id="cb1-11"><a href="#cb1-11"></a></span>
+<span id="cb1-12"><a href="#cb1-12"></a><span class="co"># Exposure: physical activity (hours/week)</span></span>
+<span id="cb1-13"><a href="#cb1-13"></a>physical_activity <span class="ot">&lt;-</span></span>
+<span id="cb1-14"><a href="#cb1-14"></a>  <span class="dv">5</span> <span class="sc">+</span></span>
+<span id="cb1-15"><a href="#cb1-15"></a>  (<span class="sc">-</span><span class="fl">0.05</span>) <span class="sc">*</span> age <span class="sc">+</span></span>
+<span id="cb1-16"><a href="#cb1-16"></a>  (<span class="sc">-</span><span class="fl">0.12</span>) <span class="sc">*</span> bmi <span class="sc">+</span></span>
+<span id="cb1-17"><a href="#cb1-17"></a>  (<span class="sc">-</span><span class="fl">1.0</span>) <span class="sc">*</span> smoker <span class="sc">+</span></span>
+<span id="cb1-18"><a href="#cb1-18"></a>  <span class="fu">rnorm</span>(n, <span class="dv">0</span>, <span class="fl">1.5</span>)</span>
+<span id="cb1-19"><a href="#cb1-19"></a></span>
+<span id="cb1-20"><a href="#cb1-20"></a><span class="co"># Outcome: systolic blood pressure (mmHg)</span></span>
+<span id="cb1-21"><a href="#cb1-21"></a>sbp <span class="ot">&lt;-</span></span>
+<span id="cb1-22"><a href="#cb1-22"></a>  <span class="dv">140</span> <span class="sc">+</span></span>
+<span id="cb1-23"><a href="#cb1-23"></a>  (<span class="sc">-</span><span class="fl">1.8</span>) <span class="sc">*</span> physical_activity <span class="sc">+</span></span>
+<span id="cb1-24"><a href="#cb1-24"></a>  (<span class="fl">0.55</span>) <span class="sc">*</span> age <span class="sc">+</span></span>
+<span id="cb1-25"><a href="#cb1-25"></a>  (<span class="fl">1.2</span>) <span class="sc">*</span> bmi <span class="sc">+</span></span>
+<span id="cb1-26"><a href="#cb1-26"></a>  (<span class="fl">4.0</span>) <span class="sc">*</span> smoker <span class="sc">+</span></span>
+<span id="cb1-27"><a href="#cb1-27"></a>  <span class="fu">rnorm</span>(n, <span class="dv">0</span>, <span class="dv">8</span>)</span>
+<span id="cb1-28"><a href="#cb1-28"></a></span>
+<span id="cb1-29"><a href="#cb1-29"></a><span class="co"># Assemble dataset</span></span>
+<span id="cb1-30"><a href="#cb1-30"></a>epi_data <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb1-31"><a href="#cb1-31"></a>  sbp, physical_activity, age, bmi, smoker</span>
+<span id="cb1-32"><a href="#cb1-32"></a>)</span>
+<span id="cb1-33"><a href="#cb1-33"></a></span>
+<span id="cb1-34"><a href="#cb1-34"></a><span class="co"># Quick peek</span></span>
+<span id="cb1-35"><a href="#cb1-35"></a><span class="fu">head</span>(epi_data)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output-display">
+
+<div data-pagedtable="false">
+  <script data-pagedtable-source="" type="application/json">
+{"columns":[{"label":[""],"name":["_rn_"],"type":[""],"align":["left"]},{"label":["sbp"],"name":[1],"type":["dbl"],"align":["right"]},{"label":["physical_activity"],"name":[2],"type":["dbl"],"align":["right"]},{"label":["age"],"name":[3],"type":["dbl"],"align":["right"]},{"label":["bmi"],"name":[4],"type":["dbl"],"align":["right"]},{"label":["smoker"],"name":[5],"type":["int"],"align":["right"]}],"data":[{"1":"201.0915","2":"0.9411994","3":"49.39524","4":"24.13903","5":"1","_rn_":"1"},{"1":"203.2731","2":"-1.6781860","3":"52.69823","4":"23.98924","5":"1","_rn_":"2"},{"1":"211.4748","2":"-0.5516494","3":"70.58708","4":"23.24585","5":"0","_rn_":"3"},{"1":"190.7307","2":"-0.1991109","3":"55.70508","4":"22.78995","5":"0","_rn_":"4"},{"1":"212.5492","2":"-1.1239883","3":"56.29288","4":"25.25136","5":"0","_rn_":"5"},{"1":"228.0869","2":"-3.1870892","3":"72.15065","4":"28.32472","5":"1","_rn_":"6"}],"options":{"columns":{"min":{},"max":[10]},"rows":{"min":[10],"max":[10]},"pages":{}}}
+  </script>
+</div>
+</div>
+</div>
+</section>
+<section id="step-2-crude-model-no-confounders" class="level2">
+<h2 class="anchored" data-anchor-id="step-2-crude-model-no-confounders">Step 2 — Crude Model (No Confounders)</h2>
+<div class="cell">
+<details open="">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1"></a><span class="co"># Model 1: Crude association</span></span>
+<span id="cb2-2"><a href="#cb2-2"></a>m1 <span class="ot">&lt;-</span> <span class="fu">lm</span>(sbp <span class="sc">~</span> physical_activity, <span class="at">data =</span> epi_data)</span>
+<span id="cb2-3"><a href="#cb2-3"></a><span class="fu">summary</span>(m1)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+Call:
+lm(formula = sbp ~ physical_activity, data = epi_data)
+
+Residuals:
+     Min       1Q   Median       3Q      Max 
+-28.1182  -6.1565   0.0825   6.7705  25.8094 
+
+Coefficients:
+                  Estimate Std. Error t value Pr(&gt;|t|)    
+(Intercept)       201.8572     0.6845  294.92   &lt;2e-16 ***
+physical_activity  -3.3500     0.3218  -10.41   &lt;2e-16 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Residual standard error: 9.869 on 298 degrees of freedom
+Multiple R-squared:  0.2667,    Adjusted R-squared:  0.2642 
+F-statistic: 108.4 on 1 and 298 DF,  p-value: &lt; 2.2e-16</code></pre>
+</div>
+</div>
+<p><strong>Questions (brief answers in a Markdown cell in your notebook):</strong></p>
+<ol type="1">
+<li><p>What does the physical_activity coefficient represent in this model?</p>
+<p>It's the expected difference in mean SBP (mmHg) for a 1‑hour/week increase in physical activity, without adjusting for any other variables (the crude association).</p></li>
+<li><p>Interpret it in one sentence (unit change in SBP per 1 hour/week of activity).</p>
+<p>Each additional hour of physical activity per week is associated with approximately <strong>3.35 mmHg lower SBP</strong> on average. The p-value for the null hypothesis that the coefficient for physical activity = 0 is is &lt;0.01, meaning we reject the null hypothesis.</p></li>
+<li><p>Why is this estimate likely confounded?</p>
+<p>Because Age, BMI, and Smoking are plausibly related to <strong>both</strong> physical activity (exposure) and SBP (outcome). As common causes, they mix non‑causal association into the unadjusted estimate.</p></li>
+</ol>
+</section>
+<section id="step-3-adjust-for-age" class="level2">
+<h2 class="anchored" data-anchor-id="step-3-adjust-for-age">Step 3 — Adjust for Age</h2>
+<div class="cell">
+<details open="">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1"></a><span class="co"># Model 2: Adjust for age</span></span>
+<span id="cb4-2"><a href="#cb4-2"></a>m2 <span class="ot">&lt;-</span> <span class="fu">lm</span>(sbp <span class="sc">~</span> physical_activity <span class="sc">+</span> age, <span class="at">data =</span> epi_data)</span>
+<span id="cb4-3"><a href="#cb4-3"></a><span class="fu">summary</span>(m2)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+Call:
+lm(formula = sbp ~ physical_activity + age, data = epi_data)
+
+Residuals:
+     Min       1Q   Median       3Q      Max 
+-24.9958  -6.0616   0.3416   5.9000  28.2620 
+
+Coefficients:
+                   Estimate Std. Error t value Pr(&gt;|t|)    
+(Intercept)       177.45247    3.12701  56.748  &lt; 2e-16 ***
+physical_activity  -2.66317    0.30506  -8.730  &lt; 2e-16 ***
+age                 0.45558    0.05721   7.964 3.58e-14 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Residual standard error: 8.974 on 297 degrees of freedom
+Multiple R-squared:  0.3957,    Adjusted R-squared:  0.3916 
+F-statistic: 97.24 on 2 and 297 DF,  p-value: &lt; 2.2e-16</code></pre>
+</div>
+</div>
+<p><strong>Questions:</strong></p>
+<ol type="1">
+<li><p>How did the physical_activity coefficient change vs.&nbsp;Model 1?</p>
+<p>Each additional hour of physical activity per week is associated with approximately <strong>2.66 mmHg lower SBP</strong> on average.It is closer to 0 than the unadjusted estimate, indicating a weaker effect.</p></li>
+<li><p>Why might age be a confounder here (provide a conceptual interpretation rather than interpreting the coefficient change)?</p>
+<p>Age is a common cause: older individuals tend to have higher SBP and often lower physical activity. Because Age affects both exposure and outcome, it confounds the unadjusted association.</p></li>
+</ol>
+</section>
+<section id="step-4-adjust-for-age-and-bmi" class="level2">
+<h2 class="anchored" data-anchor-id="step-4-adjust-for-age-and-bmi">Step 4 — Adjust for Age and BMI</h2>
+<div class="cell">
+<details open="">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1"></a><span class="co"># Model 3: Adjust for age and BMI</span></span>
+<span id="cb6-2"><a href="#cb6-2"></a>m3 <span class="ot">&lt;-</span> <span class="fu">lm</span>(sbp <span class="sc">~</span> physical_activity <span class="sc">+</span> age <span class="sc">+</span> bmi, <span class="at">data =</span> epi_data)</span>
+<span id="cb6-3"><a href="#cb6-3"></a><span class="fu">summary</span>(m3)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+Call:
+lm(formula = sbp ~ physical_activity + age + bmi, data = epi_data)
+
+Residuals:
+     Min       1Q   Median       3Q      Max 
+-19.7297  -4.9096   0.2135   5.1658  26.1573 
+
+Coefficients:
+                   Estimate Std. Error t value Pr(&gt;|t|)    
+(Intercept)       143.36201    4.53175  31.635  &lt; 2e-16 ***
+physical_activity  -1.83694    0.28170  -6.521 3.01e-10 ***
+age                 0.52852    0.05081  10.402  &lt; 2e-16 ***
+bmi                 1.14763    0.12138   9.455  &lt; 2e-16 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Residual standard error: 7.878 on 296 degrees of freedom
+Multiple R-squared:  0.5359,    Adjusted R-squared:  0.5312 
+F-statistic: 113.9 on 3 and 296 DF,  p-value: &lt; 2.2e-16</code></pre>
+</div>
+</div>
+<p><strong>Questions:</strong></p>
+<ol type="1">
+<li><p>Compare the physical_activity coefficient in Model 3 vs.&nbsp;Model 2.</p>
+<p>It results in a weaker association between physical activity and SBP. Each additional hour of physical activity per week is associated with approximately <strong>1.84 mmHg lower SBP</strong> on average.</p></li>
+<li><p>Did the adjustment strengthen, weaken, or leave the estimate similar?</p>
+<p>The coefficient suggests a weaker effect of physical activity than in model 2.</p></li>
+</ol>
+</section>
+<section id="step-5-adjust-for-age-bmi-and-smoking" class="level2">
+<h2 class="anchored" data-anchor-id="step-5-adjust-for-age-bmi-and-smoking">Step 5 — Adjust for Age, BMI, and Smoking</h2>
+<div class="cell">
+<details open="">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1"></a><span class="co"># Model 4: Adjust for age, BMI, and smoking</span></span>
+<span id="cb8-2"><a href="#cb8-2"></a>m4 <span class="ot">&lt;-</span> <span class="fu">lm</span>(sbp <span class="sc">~</span> physical_activity <span class="sc">+</span> age <span class="sc">+</span> bmi <span class="sc">+</span> smoker, <span class="at">data =</span> epi_data)</span>
+<span id="cb8-3"><a href="#cb8-3"></a><span class="fu">summary</span>(m4)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+Call:
+lm(formula = sbp ~ physical_activity + age + bmi + smoker, data = epi_data)
+
+Residuals:
+     Min       1Q   Median       3Q      Max 
+-18.8848  -5.1765  -0.1171   4.9594  26.4306 
+
+Coefficients:
+                   Estimate Std. Error t value Pr(&gt;|t|)    
+(Intercept)       140.87917    4.57552  30.790  &lt; 2e-16 ***
+physical_activity  -1.61685    0.29021  -5.571  5.7e-08 ***
+age                 0.53379    0.05031  10.611  &lt; 2e-16 ***
+bmi                 1.21108    0.12234   9.900  &lt; 2e-16 ***
+smoker              2.97825    1.09491   2.720  0.00691 ** 
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Residual standard error: 7.794 on 295 degrees of freedom
+Multiple R-squared:  0.5472,    Adjusted R-squared:  0.5411 
+F-statistic: 89.14 on 4 and 295 DF,  p-value: &lt; 2.2e-16</code></pre>
+</div>
+</div>
+<p><strong>Questions:</strong></p>
+<ol type="1">
+<li><p>Compare the physical activity coefficient across Models 1–4.</p>
+<ul>
+<li><p>Model 1 (unadjusted): Each additional hour of physical activity results in <strong>3.35 mmHg lower SBP</strong></p></li>
+<li><p>Model 2 (+Age): Each additional hour of physical activity results in <strong>2.66 mmHg lower SBP</strong></p></li>
+<li><p>Model 3 (+BMI): Each additional hour of physical activity results in <strong>1.84 mmHg lower SBP</strong></p></li>
+<li><p>Model 4 (+Smoking): Each additional hour of physical activity results in <strong>1.62 mmHg lower SBP</strong></p></li>
+</ul></li>
+<li><p>Which model best represents the causal effect of PA on SBP, and why?</p>
+<p>Model 4 (adjusted for Age, BMI, and Smoking), because it accounts for the major common causes of exposure and outcome, closing the primary confounding paths.</p></li>
+<li><p>Did adjustment always move the estimate in the same direction? What does that tell us?</p>
+<p>In this case, the estimate decreased with the addition of confounders. However, the estimate will not always move in the same direction. To see for yourself try different seeds when simulating the data (e.g.&nbsp;<code>set.seed(098)</code>. We choose what to adjust for based on causal reasoning about common causes (the causal picture), not on whether a coefficient changes.</p></li>
+</ol>
+</section>
+<section id="the-causal-dag" class="level2">
+<h2 class="anchored" data-anchor-id="the-causal-dag">The Causal DAG</h2>
+<p><strong>What is a DAG?</strong><br>
+<em>A DAG (Directed Acyclic Graph) is just a simple causal picture: arrows show which variables cause which.</em></p>
+<p>In our causal picture:</p>
+<ul>
+<li><p><strong>Causal effect of interest:</strong><br>
+Physical Activity → SBP</p></li>
+<li><p><strong>Confounding paths (common causes):</strong><br>
+Age → Physical Activity and Age → SBP<br>
+BMI → Physical Activity and BMI → SBP<br>
+Smoking → Physical Activity and Smoking → SBP</p></li>
+</ul>
+<p><strong>How the regression models relate to this picture</strong></p>
+<ul>
+<li><p><strong>Model 1 (crude):</strong> no conditioning → <strong>all confounding paths open</strong></p></li>
+<li><p><strong>Model 2 (add Age):</strong> conditioning on <strong>Age</strong> → closes the <strong>Age</strong> path</p></li>
+<li><p><strong>Model 3 (add Age, BMI):</strong> conditioning on <strong>Age, BMI</strong> → closes the <strong>Age</strong> and <strong>BMI</strong> confounding paths</p></li>
+<li><p><strong>Model 4 (add Age, BMI, Smoking):</strong> conditioning on <strong>all three</strong> → closes all shown confounding paths</p></li>
+</ul>
+<blockquote class="blockquote">
+<p><strong>Take‑home:</strong> A variable is a <strong>confounder</strong> if it is a <strong>common cause</strong> of the exposure and the outcome. We can use regression modeling to account for confounders by closing the confounding pathway. If all confounding paths are closed, the association will be unbiased and therefore causal.</p>
+</blockquote>
+<!-- -->
+
+</section>
+
+</main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button', {
+    text: function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+  });
+  clipboard.on('success', function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  });
+  const viewSource = window.document.getElementById('quarto-view-source') ||
+                     window.document.getElementById('quarto-code-tools-source');
+  if (viewSource) {
+    const sourceUrl = viewSource.getAttribute("data-quarto-source-url");
+    viewSource.addEventListener("click", function(e) {
+      if (sourceUrl) {
+        // rstudio viewer pane
+        if (/\bcapabilities=\b/.test(window.location)) {
+          window.open(sourceUrl);
+        } else {
+          window.location.href = sourceUrl;
+        }
+      } else {
+        const modal = new bootstrap.Modal(document.getElementById('quarto-embedded-source-code-modal'));
+        modal.show();
+      }
+      return false;
+    });
+  }
+  function toggleCodeHandler(show) {
+    return function(e) {
+      const detailsSrc = window.document.querySelectorAll(".cell > details > .sourceCode");
+      for (let i=0; i<detailsSrc.length; i++) {
+        const details = detailsSrc[i].parentElement;
+        if (show) {
+          details.open = true;
+        } else {
+          details.removeAttribute("open");
+        }
+      }
+      const cellCodeDivs = window.document.querySelectorAll(".cell > .sourceCode");
+      const fromCls = show ? "hidden" : "unhidden";
+      const toCls = show ? "unhidden" : "hidden";
+      for (let i=0; i<cellCodeDivs.length; i++) {
+        const codeDiv = cellCodeDivs[i];
+        if (codeDiv.classList.contains(fromCls)) {
+          codeDiv.classList.remove(fromCls);
+          codeDiv.classList.add(toCls);
+        } 
+      }
+      return false;
+    }
+  }
+  const hideAllCode = window.document.getElementById("quarto-hide-all-code");
+  if (hideAllCode) {
+    hideAllCode.addEventListener("click", toggleCodeHandler(false));
+  }
+  const showAllCode = window.document.getElementById("quarto-show-all-code");
+  if (showAllCode) {
+    showAllCode.addEventListener("click", toggleCodeHandler(true));
+  }
+  function tippyHover(el, contentFn) {
+    const config = {
+      allowHTML: true,
+      content: contentFn,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start'
+    };
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      return note.innerHTML;
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
+<div class="sourceCode" id="cb10" data-shortcodes="false"><pre class="sourceCode numberSource markdown number-lines code-with-copy"><code class="sourceCode markdown"><span id="cb10-1"><a href="#cb10-1"></a><span class="co">---</span></span>
+<span id="cb10-2"><a href="#cb10-2"></a><span class="an">title:</span><span class="co"> "In‑Class Activity: Confounding in Linear Regression"</span></span>
+<span id="cb10-3"><a href="#cb10-3"></a><span class="an">author:</span><span class="co"> "Kate Johnson"</span></span>
+<span id="cb10-4"><a href="#cb10-4"></a><span class="an">format:</span></span>
+<span id="cb10-5"><a href="#cb10-5"></a><span class="co">  html:</span></span>
+<span id="cb10-6"><a href="#cb10-6"></a><span class="co">    theme: flatly           # a clean theme; try 'flatly', 'cosmo', or 'litera'</span></span>
+<span id="cb10-7"><a href="#cb10-7"></a><span class="co">    toc: false</span></span>
+<span id="cb10-8"><a href="#cb10-8"></a><span class="co">    code-fold: show         # show/hide code like Jupyter</span></span>
+<span id="cb10-9"><a href="#cb10-9"></a><span class="co">    code-tools: true        # run/copy buttons in the UI</span></span>
+<span id="cb10-10"><a href="#cb10-10"></a><span class="co">    code-copy: true         # copy-to-clipboard for code</span></span>
+<span id="cb10-11"><a href="#cb10-11"></a><span class="co">    code-line-numbers: true # optional, feels like cells</span></span>
+<span id="cb10-12"><a href="#cb10-12"></a><span class="co">    highlight-style: atom-one-light  # notebook-like syntax highlighting</span></span>
+<span id="cb10-13"><a href="#cb10-13"></a><span class="co">    df-print: paged         # paged tables like notebook outputs</span></span>
+<span id="cb10-14"><a href="#cb10-14"></a><span class="co">    smooth-scroll: true</span></span>
+<span id="cb10-15"><a href="#cb10-15"></a><span class="co">    page-layout: article</span></span>
+<span id="cb10-16"><a href="#cb10-16"></a><span class="co">    css: notebook.css       # optional: custom CSS below to add ‘cell’ feel</span></span>
+<span id="cb10-17"><a href="#cb10-17"></a><span class="an">execute:</span></span>
+<span id="cb10-18"><a href="#cb10-18"></a><span class="co">  echo: true                # show code by default (like a notebook)</span></span>
+<span id="cb10-19"><a href="#cb10-19"></a><span class="co">  warning: false</span></span>
+<span id="cb10-20"><a href="#cb10-20"></a><span class="co">  message: false</span></span>
+<span id="cb10-21"><a href="#cb10-21"></a><span class="co">  error: false</span></span>
+<span id="cb10-22"><a href="#cb10-22"></a><span class="an">editor:</span><span class="co"> visual</span></span>
+<span id="cb10-23"><a href="#cb10-23"></a><span class="co">---</span></span>
+<span id="cb10-24"><a href="#cb10-24"></a></span>
+<span id="cb10-25"><a href="#cb10-25"></a><span class="fu">## Clinical Question</span></span>
+<span id="cb10-26"><a href="#cb10-26"></a></span>
+<span id="cb10-27"><a href="#cb10-27"></a>**Is higher physical activity associated with lower systolic blood pressure (SBP)?**</span>
+<span id="cb10-28"><a href="#cb10-28"></a></span>
+<span id="cb10-29"><a href="#cb10-29"></a><span class="ss">-   </span>**Exposure:** Physical activity (hours/week)</span>
+<span id="cb10-30"><a href="#cb10-30"></a></span>
+<span id="cb10-31"><a href="#cb10-31"></a><span class="ss">-   </span>**Outcome:** Systolic blood pressure (mmHg)</span>
+<span id="cb10-32"><a href="#cb10-32"></a></span>
+<span id="cb10-33"><a href="#cb10-33"></a><span class="ss">-   </span>**Potential confounders:** Age, BMI, Smoking</span>
+<span id="cb10-34"><a href="#cb10-34"></a></span>
+<span id="cb10-35"><a href="#cb10-35"></a>------------------------------------------------------------------------</span>
+<span id="cb10-36"><a href="#cb10-36"></a></span>
+<span id="cb10-37"><a href="#cb10-37"></a><span class="fu">## Step 1 --- Create the Dataset</span></span>
+<span id="cb10-38"><a href="#cb10-38"></a></span>
+<span id="cb10-41"><a href="#cb10-41"></a><span class="in">```{r}</span></span>
+<span id="cb10-42"><a href="#cb10-42"></a><span class="co"># Set seed for reproducibility</span></span>
+<span id="cb10-43"><a href="#cb10-43"></a><span class="fu">set.seed</span>(<span class="dv">123</span>)</span>
+<span id="cb10-44"><a href="#cb10-44"></a></span>
+<span id="cb10-45"><a href="#cb10-45"></a><span class="co"># Sample size</span></span>
+<span id="cb10-46"><a href="#cb10-46"></a>n <span class="ot">&lt;-</span> <span class="dv">300</span></span>
+<span id="cb10-47"><a href="#cb10-47"></a></span>
+<span id="cb10-48"><a href="#cb10-48"></a><span class="co"># Confounders</span></span>
+<span id="cb10-49"><a href="#cb10-49"></a>age <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(n, <span class="at">mean =</span> <span class="dv">55</span>, <span class="at">sd =</span> <span class="dv">10</span>)</span>
+<span id="cb10-50"><a href="#cb10-50"></a>bmi <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(n, <span class="at">mean =</span> <span class="dv">27</span>, <span class="at">sd =</span> <span class="dv">4</span>)</span>
+<span id="cb10-51"><a href="#cb10-51"></a>smoker <span class="ot">&lt;-</span> <span class="fu">rbinom</span>(n, <span class="dv">1</span>, <span class="at">prob =</span> <span class="fl">0.25</span>)</span>
+<span id="cb10-52"><a href="#cb10-52"></a></span>
+<span id="cb10-53"><a href="#cb10-53"></a><span class="co"># Exposure: physical activity (hours/week)</span></span>
+<span id="cb10-54"><a href="#cb10-54"></a>physical_activity <span class="ot">&lt;-</span></span>
+<span id="cb10-55"><a href="#cb10-55"></a>  <span class="dv">5</span> <span class="sc">+</span></span>
+<span id="cb10-56"><a href="#cb10-56"></a>  (<span class="sc">-</span><span class="fl">0.05</span>) <span class="sc">*</span> age <span class="sc">+</span></span>
+<span id="cb10-57"><a href="#cb10-57"></a>  (<span class="sc">-</span><span class="fl">0.12</span>) <span class="sc">*</span> bmi <span class="sc">+</span></span>
+<span id="cb10-58"><a href="#cb10-58"></a>  (<span class="sc">-</span><span class="fl">1.0</span>) <span class="sc">*</span> smoker <span class="sc">+</span></span>
+<span id="cb10-59"><a href="#cb10-59"></a>  <span class="fu">rnorm</span>(n, <span class="dv">0</span>, <span class="fl">1.5</span>)</span>
+<span id="cb10-60"><a href="#cb10-60"></a></span>
+<span id="cb10-61"><a href="#cb10-61"></a><span class="co"># Outcome: systolic blood pressure (mmHg)</span></span>
+<span id="cb10-62"><a href="#cb10-62"></a>sbp <span class="ot">&lt;-</span></span>
+<span id="cb10-63"><a href="#cb10-63"></a>  <span class="dv">140</span> <span class="sc">+</span></span>
+<span id="cb10-64"><a href="#cb10-64"></a>  (<span class="sc">-</span><span class="fl">1.8</span>) <span class="sc">*</span> physical_activity <span class="sc">+</span></span>
+<span id="cb10-65"><a href="#cb10-65"></a>  (<span class="fl">0.55</span>) <span class="sc">*</span> age <span class="sc">+</span></span>
+<span id="cb10-66"><a href="#cb10-66"></a>  (<span class="fl">1.2</span>) <span class="sc">*</span> bmi <span class="sc">+</span></span>
+<span id="cb10-67"><a href="#cb10-67"></a>  (<span class="fl">4.0</span>) <span class="sc">*</span> smoker <span class="sc">+</span></span>
+<span id="cb10-68"><a href="#cb10-68"></a>  <span class="fu">rnorm</span>(n, <span class="dv">0</span>, <span class="dv">8</span>)</span>
+<span id="cb10-69"><a href="#cb10-69"></a></span>
+<span id="cb10-70"><a href="#cb10-70"></a><span class="co"># Assemble dataset</span></span>
+<span id="cb10-71"><a href="#cb10-71"></a>epi_data <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb10-72"><a href="#cb10-72"></a>  sbp, physical_activity, age, bmi, smoker</span>
+<span id="cb10-73"><a href="#cb10-73"></a>)</span>
+<span id="cb10-74"><a href="#cb10-74"></a></span>
+<span id="cb10-75"><a href="#cb10-75"></a><span class="co"># Quick peek</span></span>
+<span id="cb10-76"><a href="#cb10-76"></a><span class="fu">head</span>(epi_data)</span>
+<span id="cb10-77"><a href="#cb10-77"></a><span class="in">```</span></span>
+<span id="cb10-78"><a href="#cb10-78"></a></span>
+<span id="cb10-79"><a href="#cb10-79"></a><span class="fu">## Step 2 --- Crude Model (No Confounders)</span></span>
+<span id="cb10-80"><a href="#cb10-80"></a></span>
+<span id="cb10-83"><a href="#cb10-83"></a><span class="in">```{r}</span></span>
+<span id="cb10-84"><a href="#cb10-84"></a><span class="co"># Model 1: Crude association</span></span>
+<span id="cb10-85"><a href="#cb10-85"></a>m1 <span class="ot">&lt;-</span> <span class="fu">lm</span>(sbp <span class="sc">~</span> physical_activity, <span class="at">data =</span> epi_data)</span>
+<span id="cb10-86"><a href="#cb10-86"></a><span class="fu">summary</span>(m1)</span>
+<span id="cb10-87"><a href="#cb10-87"></a><span class="in">```</span></span>
+<span id="cb10-88"><a href="#cb10-88"></a></span>
+<span id="cb10-89"><a href="#cb10-89"></a>**Questions (brief answers in a Markdown cell in your notebook):**</span>
+<span id="cb10-90"><a href="#cb10-90"></a></span>
+<span id="cb10-91"><a href="#cb10-91"></a><span class="ss">1.  </span>What does the physical_activity coefficient represent in this model?</span>
+<span id="cb10-92"><a href="#cb10-92"></a></span>
+<span id="cb10-93"><a href="#cb10-93"></a>    It\'s the expected difference in mean SBP (mmHg) for a 1‑hour/week increase in physical activity, without adjusting for any other variables (the crude association).</span>
+<span id="cb10-94"><a href="#cb10-94"></a></span>
+<span id="cb10-95"><a href="#cb10-95"></a><span class="ss">2.  </span>Interpret it in one sentence (unit change in SBP per 1 hour/week of activity).</span>
+<span id="cb10-96"><a href="#cb10-96"></a></span>
+<span id="cb10-97"><a href="#cb10-97"></a>    Each additional hour of physical activity per week is associated with approximately **3.35 mmHg lower SBP** on average. The p-value for the null hypothesis that the coefficient for physical activity = 0 is is <span class="sc">\&lt;</span>0.01, meaning we reject the null hypothesis.</span>
+<span id="cb10-98"><a href="#cb10-98"></a></span>
+<span id="cb10-99"><a href="#cb10-99"></a><span class="ss">3.  </span>Why is this estimate likely confounded?</span>
+<span id="cb10-100"><a href="#cb10-100"></a></span>
+<span id="cb10-101"><a href="#cb10-101"></a>    Because Age, BMI, and Smoking are plausibly related to **both** physical activity (exposure) and SBP (outcome). As common causes, they mix non‑causal association into the unadjusted estimate.</span>
+<span id="cb10-102"><a href="#cb10-102"></a></span>
+<span id="cb10-103"><a href="#cb10-103"></a><span class="fu">## Step 3 --- Adjust for Age</span></span>
+<span id="cb10-104"><a href="#cb10-104"></a></span>
+<span id="cb10-107"><a href="#cb10-107"></a><span class="in">```{r}</span></span>
+<span id="cb10-108"><a href="#cb10-108"></a><span class="co"># Model 2: Adjust for age</span></span>
+<span id="cb10-109"><a href="#cb10-109"></a>m2 <span class="ot">&lt;-</span> <span class="fu">lm</span>(sbp <span class="sc">~</span> physical_activity <span class="sc">+</span> age, <span class="at">data =</span> epi_data)</span>
+<span id="cb10-110"><a href="#cb10-110"></a><span class="fu">summary</span>(m2)</span>
+<span id="cb10-111"><a href="#cb10-111"></a><span class="in">```</span></span>
+<span id="cb10-112"><a href="#cb10-112"></a></span>
+<span id="cb10-113"><a href="#cb10-113"></a>**Questions:**</span>
+<span id="cb10-114"><a href="#cb10-114"></a></span>
+<span id="cb10-115"><a href="#cb10-115"></a><span class="ss">1.  </span>How did the physical_activity coefficient change vs. Model 1?</span>
+<span id="cb10-116"><a href="#cb10-116"></a></span>
+<span id="cb10-117"><a href="#cb10-117"></a>    Each additional hour of physical activity per week is associated with approximately **2.66 mmHg lower SBP** on average.It is closer to 0 than the unadjusted estimate, indicating a weaker effect.</span>
+<span id="cb10-118"><a href="#cb10-118"></a></span>
+<span id="cb10-119"><a href="#cb10-119"></a><span class="ss">2.  </span>Why might age be a confounder here (provide a conceptual interpretation rather than interpreting the coefficient change)?</span>
+<span id="cb10-120"><a href="#cb10-120"></a></span>
+<span id="cb10-121"><a href="#cb10-121"></a>    Age is a common cause: older individuals tend to have higher SBP and often lower physical activity. Because Age affects both exposure and outcome, it confounds the unadjusted association.</span>
+<span id="cb10-122"><a href="#cb10-122"></a></span>
+<span id="cb10-123"><a href="#cb10-123"></a><span class="fu">## Step 4 --- Adjust for Age and BMI</span></span>
+<span id="cb10-124"><a href="#cb10-124"></a></span>
+<span id="cb10-127"><a href="#cb10-127"></a><span class="in">```{r}</span></span>
+<span id="cb10-128"><a href="#cb10-128"></a><span class="co"># Model 3: Adjust for age and BMI</span></span>
+<span id="cb10-129"><a href="#cb10-129"></a>m3 <span class="ot">&lt;-</span> <span class="fu">lm</span>(sbp <span class="sc">~</span> physical_activity <span class="sc">+</span> age <span class="sc">+</span> bmi, <span class="at">data =</span> epi_data)</span>
+<span id="cb10-130"><a href="#cb10-130"></a><span class="fu">summary</span>(m3)</span>
+<span id="cb10-131"><a href="#cb10-131"></a><span class="in">```</span></span>
+<span id="cb10-132"><a href="#cb10-132"></a></span>
+<span id="cb10-133"><a href="#cb10-133"></a>**Questions:**</span>
+<span id="cb10-134"><a href="#cb10-134"></a></span>
+<span id="cb10-135"><a href="#cb10-135"></a><span class="ss">1.  </span>Compare the physical_activity coefficient in Model 3 vs. Model 2.</span>
+<span id="cb10-136"><a href="#cb10-136"></a></span>
+<span id="cb10-137"><a href="#cb10-137"></a>    It results in a weaker association between physical activity and SBP. Each additional hour of physical activity per week is associated with approximately **1.84 mmHg lower SBP** on average.</span>
+<span id="cb10-138"><a href="#cb10-138"></a></span>
+<span id="cb10-139"><a href="#cb10-139"></a><span class="ss">2.  </span>Did the adjustment strengthen, weaken, or leave the estimate similar?</span>
+<span id="cb10-140"><a href="#cb10-140"></a></span>
+<span id="cb10-141"><a href="#cb10-141"></a>    The coefficient suggests a weaker effect of physical activity than in model 2.</span>
+<span id="cb10-142"><a href="#cb10-142"></a></span>
+<span id="cb10-143"><a href="#cb10-143"></a><span class="fu">## Step 5 --- Adjust for Age, BMI, and Smoking</span></span>
+<span id="cb10-144"><a href="#cb10-144"></a></span>
+<span id="cb10-147"><a href="#cb10-147"></a><span class="in">```{r}</span></span>
+<span id="cb10-148"><a href="#cb10-148"></a><span class="co"># Model 4: Adjust for age, BMI, and smoking</span></span>
+<span id="cb10-149"><a href="#cb10-149"></a>m4 <span class="ot">&lt;-</span> <span class="fu">lm</span>(sbp <span class="sc">~</span> physical_activity <span class="sc">+</span> age <span class="sc">+</span> bmi <span class="sc">+</span> smoker, <span class="at">data =</span> epi_data)</span>
+<span id="cb10-150"><a href="#cb10-150"></a><span class="fu">summary</span>(m4)</span>
+<span id="cb10-151"><a href="#cb10-151"></a><span class="in">```</span></span>
+<span id="cb10-152"><a href="#cb10-152"></a></span>
+<span id="cb10-153"><a href="#cb10-153"></a>**Questions:**</span>
+<span id="cb10-154"><a href="#cb10-154"></a></span>
+<span id="cb10-155"><a href="#cb10-155"></a><span class="ss">1.  </span>Compare the physical activity coefficient across Models 1--4.</span>
+<span id="cb10-156"><a href="#cb10-156"></a></span>
+<span id="cb10-157"><a href="#cb10-157"></a><span class="ss">    -   </span>Model 1 (unadjusted): Each additional hour of physical activity results in **3.35 mmHg lower SBP**</span>
+<span id="cb10-158"><a href="#cb10-158"></a></span>
+<span id="cb10-159"><a href="#cb10-159"></a><span class="ss">    -   </span>Model 2 (+Age): Each additional hour of physical activity results in **2.66 mmHg lower SBP**</span>
+<span id="cb10-160"><a href="#cb10-160"></a></span>
+<span id="cb10-161"><a href="#cb10-161"></a><span class="ss">    -   </span>Model 3 (+BMI): Each additional hour of physical activity results in **1.84 mmHg lower SBP**</span>
+<span id="cb10-162"><a href="#cb10-162"></a></span>
+<span id="cb10-163"><a href="#cb10-163"></a><span class="ss">    -   </span>Model 4 (+Smoking): Each additional hour of physical activity results in **1.62 mmHg lower SBP**</span>
+<span id="cb10-164"><a href="#cb10-164"></a></span>
+<span id="cb10-165"><a href="#cb10-165"></a><span class="ss">2.  </span>Which model best represents the causal effect of PA on SBP, and why?</span>
+<span id="cb10-166"><a href="#cb10-166"></a></span>
+<span id="cb10-167"><a href="#cb10-167"></a>    Model 4 (adjusted for Age, BMI, and Smoking), because it accounts for the major common causes of exposure and outcome, closing the primary confounding paths.</span>
+<span id="cb10-168"><a href="#cb10-168"></a></span>
+<span id="cb10-169"><a href="#cb10-169"></a><span class="ss">3.  </span>Did adjustment always move the estimate in the same direction? What does that tell us?</span>
+<span id="cb10-170"><a href="#cb10-170"></a></span>
+<span id="cb10-171"><a href="#cb10-171"></a>    In this case, the estimate decreased with the addition of confounders. However, the estimate will not always move in the same direction. To see for yourself try different seeds when simulating the data (e.g. <span class="in">`set.seed(098)`</span>. We choose what to adjust for based on causal reasoning about common causes (the causal picture), not on whether a coefficient changes.</span>
+<span id="cb10-172"><a href="#cb10-172"></a></span>
+<span id="cb10-173"><a href="#cb10-173"></a><span class="fu">## The Causal DAG</span></span>
+<span id="cb10-174"><a href="#cb10-174"></a></span>
+<span id="cb10-175"><a href="#cb10-175"></a>**What is a DAG?**\</span>
+<span id="cb10-176"><a href="#cb10-176"></a>*A DAG (Directed Acyclic Graph) is just a simple causal picture: arrows show which variables cause which.*</span>
+<span id="cb10-177"><a href="#cb10-177"></a></span>
+<span id="cb10-178"><a href="#cb10-178"></a>In our causal picture:</span>
+<span id="cb10-179"><a href="#cb10-179"></a></span>
+<span id="cb10-180"><a href="#cb10-180"></a><span class="ss">-   </span>**Causal effect of interest:**\</span>
+<span id="cb10-181"><a href="#cb10-181"></a>    Physical Activity → SBP</span>
+<span id="cb10-182"><a href="#cb10-182"></a></span>
+<span id="cb10-183"><a href="#cb10-183"></a><span class="ss">-   </span>**Confounding paths (common causes):**\</span>
+<span id="cb10-184"><a href="#cb10-184"></a>    Age → Physical Activity and Age → SBP\</span>
+<span id="cb10-185"><a href="#cb10-185"></a>    BMI → Physical Activity and BMI → SBP\</span>
+<span id="cb10-186"><a href="#cb10-186"></a>    Smoking → Physical Activity and Smoking → SBP</span>
+<span id="cb10-187"><a href="#cb10-187"></a></span>
+<span id="cb10-188"><a href="#cb10-188"></a>**How the regression models relate to this picture**</span>
+<span id="cb10-189"><a href="#cb10-189"></a></span>
+<span id="cb10-190"><a href="#cb10-190"></a><span class="ss">-   </span>**Model 1 (crude):** no conditioning → **all confounding paths open**</span>
+<span id="cb10-191"><a href="#cb10-191"></a></span>
+<span id="cb10-192"><a href="#cb10-192"></a><span class="ss">-   </span>**Model 2 (add Age):** conditioning on **Age** → closes the **Age** path</span>
+<span id="cb10-193"><a href="#cb10-193"></a></span>
+<span id="cb10-194"><a href="#cb10-194"></a><span class="ss">-   </span>**Model 3 (add Age, BMI):** conditioning on **Age, BMI** → closes the **Age** and **BMI** confounding paths</span>
+<span id="cb10-195"><a href="#cb10-195"></a></span>
+<span id="cb10-196"><a href="#cb10-196"></a><span class="ss">-   </span>**Model 4 (add Age, BMI, Smoking):** conditioning on **all three** → closes all shown confounding paths</span>
+<span id="cb10-197"><a href="#cb10-197"></a></span>
+<span id="cb10-198"><a href="#cb10-198"></a><span class="at">&gt; **Take‑home:** A variable is a **confounder** if it is a **common cause** of the exposure and the outcome. We can use regression modeling to account for confounders by closing the confounding pathway. If all confounding paths are closed, the association will be unbiased and therefore causal.</span></span>
+</code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div></div></div></div></div>
+</div> <!-- /content -->
+
+
+
+<script src="Activity_files/libs/quarto-html/zenscroll-min.js"></script>
+</body></html>
